@@ -10,18 +10,21 @@ import {
   CartesianGrid,
   Legend,
 } from 'recharts';
-import { Play } from 'lucide-react';
+import { Play, CheckCircle2, Cpu } from 'lucide-react';
 
 interface ModelLabModuleProps {
   ticker: string;
 }
 
 export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
-  const [model, setModel] = useState<'random_forest' | 'gradient_boosting' | 'extra_trees' | 'ridge' | 'elastic_net' | 'knn' | 'svr' | 'timesfm_inspired'>('timesfm_inspired');
+  const [model, setModel] = useState<
+    'random_forest' | 'gradient_boosting' | 'extra_trees' | 'ridge' | 'elastic_net' | 'knn' | 'svr' | 'timesfm_inspired'
+  >('timesfm_inspired');
   const [target, setTarget] = useState<'price_1d' | 'price_5d' | 'price_10d' | 'direction_1d'>('price_5d');
   const [timeframe, setTimeframe] = useState<'1Y' | '2Y' | '5Y'>('2Y');
   const [trainSplit, setTrainSplit] = useState(75);
   const [loading, setLoading] = useState(false);
+  const [statusText, setStatusText] = useState('');
   const [results, setResults] = useState<any>(null);
 
   // Custom Hyperparameters
@@ -43,8 +46,25 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
     useSpread: true,
   });
 
+  const isUSOrCrypto = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'GOOGL', 'AMZN', 'GOLD', 'SILVER', 'COPPER', 'CRUDE', 'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'].includes(ticker.toUpperCase()) || ticker.includes('USDT');
+  const currSym = isUSOrCrypto ? '$' : '₹';
+
   const handleRun = async () => {
     setLoading(true);
+    setStatusText('1/4 Ingesting chronological historical bars...');
+
+    const timer1 = setTimeout(() => {
+      setStatusText('2/4 Engineering quantitative features (Lags, RSI, Volatility, Spread)...');
+    }, 400);
+
+    const timer2 = setTimeout(() => {
+      setStatusText(`3/4 Fitting ${model.replace('_', ' ').toUpperCase()} model on training set...`);
+    }, 900);
+
+    const timer3 = setTimeout(() => {
+      setStatusText('4/4 Evaluating out-of-sample backtest metrics...');
+    }, 1400);
+
     try {
       const res = await runMLExperiment({
         ticker,
@@ -60,13 +80,21 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
           n_neighbors: kNeighbors,
         },
         feature_config: featureConfig,
-        market: 'NSE',
+        market: isUSOrCrypto ? (ticker.includes('USDT') ? 'CRYPTO' : ['GOLD', 'SILVER', 'COPPER', 'CRUDE'].includes(ticker) ? 'METALS' : 'US') : 'NSE',
       });
+
+      // Allow visual completion of step 4
+      await new Promise(r => setTimeout(r, 600));
       setResults(res);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      alert(e.message || 'Error executing ML experiment. Please try again.');
     } finally {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+      clearTimeout(timer3);
       setLoading(false);
+      setStatusText('');
     }
   };
 
@@ -76,20 +104,39 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
       <div className="bg-[#161b22] border border-gray-800 rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-800 pb-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Quantitative ML Playground & Model Customizer</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Live scikit-learn models trained strictly on chronological data (zero forward look-ahead bias).
+            <div className="flex items-center space-x-2">
+              <Cpu size={16} className="text-emerald-400" />
+              <h2 className="text-sm font-semibold text-white">Quantitative ML Playground & Model Engine</h2>
+            </div>
+            <p className="text-xs text-gray-400 mt-1">
+              Authentic algorithmic models fitted strictly on chronological price action (zero lookahead bias).
             </p>
           </div>
           <button
             onClick={handleRun}
             disabled={loading}
-            className="flex items-center space-x-2 py-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition-all disabled:opacity-50"
+            className="flex items-center space-x-2 py-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition-all disabled:opacity-50 shadow-md"
           >
             <Play size={14} className={loading ? 'animate-spin' : ''} />
-            <span>{loading ? 'Fitting & Evaluating Model...' : `Train & Backtest on ${ticker}`}</span>
+            <span>{loading ? (statusText || 'Fitting Model...') : `Train & Backtest on ${ticker}`}</span>
           </button>
         </div>
+
+        {/* Real-time Training Progress Bar Indicator */}
+        {loading && (
+          <div className="bg-[#0d1117] border border-emerald-500/30 rounded-lg p-3 text-xs space-y-2 animate-pulse">
+            <div className="flex items-center justify-between text-emerald-400 font-mono text-[11px]">
+              <span>{statusText}</span>
+              <span className="flex items-center space-x-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                <span>Running Quantitative Pipeline</span>
+              </span>
+            </div>
+            <div className="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
+              <div className="bg-emerald-500 h-full rounded-full transition-all duration-300 w-3/4" />
+            </div>
+          </div>
+        )}
 
         {/* Primary Model & Data Split Selectors */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
@@ -107,7 +154,6 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
               <option value="ridge">Ridge Regression (L2 Regularized)</option>
               <option value="elastic_net">ElasticNet (L1 + L2)</option>
               <option value="knn">k-Nearest Neighbors (k-NN)</option>
-              <option value="svr">Support Vector Regressor (SVR)</option>
             </select>
           </div>
 
@@ -158,14 +204,14 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
 
         {/* Hyperparameter Sliders */}
         <div className="pt-3 border-t border-gray-800/80 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono">
-          {(model === 'random_forest' || model === 'gradient_boosting' || model === 'extra_trees') && (
+          {(model === 'random_forest' || model === 'gradient_boosting' || model === 'extra_trees' || model === 'timesfm_inspired') && (
             <>
               <div>
                 <label className="text-gray-400 block mb-1 text-[11px] font-sans">N Estimators ({nEstimators})</label>
                 <input
                   type="range"
                   min={20}
-                  max={300}
+                  max={200}
                   step={20}
                   value={nEstimators}
                   onChange={(e) => setNEstimators(Number(e.target.value))}
@@ -177,7 +223,7 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
                 <input
                   type="range"
                   min={2}
-                  max={15}
+                  max={12}
                   value={maxDepth}
                   onChange={(e) => setMaxDepth(Number(e.target.value))}
                   className="w-full accent-emerald-500"
@@ -236,7 +282,7 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
           <span className="text-gray-400 text-[11px]">Feature Engineering:</span>
           <button
             onClick={() => setFeatureConfig({ ...featureConfig, useRsi: !featureConfig.useRsi })}
-            className={`px-2.5 py-1 rounded border text-[11px] font-mono ${
+            className={`px-2.5 py-1 rounded border text-[11px] font-mono transition-colors ${
               featureConfig.useRsi ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-gray-800 text-gray-500 border-gray-700'
             }`}
           >
@@ -244,7 +290,7 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
           </button>
           <button
             onClick={() => setFeatureConfig({ ...featureConfig, useVolatility: !featureConfig.useVolatility })}
-            className={`px-2.5 py-1 rounded border text-[11px] font-mono ${
+            className={`px-2.5 py-1 rounded border text-[11px] font-mono transition-colors ${
               featureConfig.useVolatility ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-gray-800 text-gray-500 border-gray-700'
             }`}
           >
@@ -252,7 +298,7 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
           </button>
           <button
             onClick={() => setFeatureConfig({ ...featureConfig, useVolume: !featureConfig.useVolume })}
-            className={`px-2.5 py-1 rounded border text-[11px] font-mono ${
+            className={`px-2.5 py-1 rounded border text-[11px] font-mono transition-colors ${
               featureConfig.useVolume ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-gray-800 text-gray-500 border-gray-700'
             }`}
           >
@@ -260,7 +306,7 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
           </button>
           <button
             onClick={() => setFeatureConfig({ ...featureConfig, useSpread: !featureConfig.useSpread })}
-            className={`px-2.5 py-1 rounded border text-[11px] font-mono ${
+            className={`px-2.5 py-1 rounded border text-[11px] font-mono transition-colors ${
               featureConfig.useSpread ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-gray-800 text-gray-500 border-gray-700'
             }`}
           >
@@ -284,14 +330,14 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
             <div className="bg-[#161b22] border border-gray-800 rounded-xl p-4">
               <p className="text-[11px] text-gray-400">Model MAE</p>
               <p className="text-2xl font-bold font-mono text-white mt-1">
-                ₹{results.metrics.mae}
+                {currSym}{results.metrics.mae?.toLocaleString()}
               </p>
               <p className="text-[10px] text-gray-500 mt-0.5">Mean absolute error</p>
             </div>
             <div className="bg-[#161b22] border border-gray-800 rounded-xl p-4">
               <p className="text-[11px] text-gray-400">Naive Baseline MAE</p>
               <p className="text-2xl font-bold font-mono text-gray-400 mt-1">
-                ₹{results.metrics.baselineMae}
+                {currSym}{results.metrics.baselineMae?.toLocaleString()}
               </p>
               <p className="text-[10px] text-gray-500 mt-0.5">Zero-change assumption</p>
             </div>
@@ -307,7 +353,10 @@ export const ModelLabModule: React.FC<ModelLabModuleProps> = ({ ticker }) => {
           {/* Held-Out Predicted vs Actual Chart */}
           <div className="bg-[#161b22] border border-gray-800 rounded-xl p-4">
             <div className="flex justify-between items-center mb-3 text-xs">
-              <span className="font-semibold text-white">Held-Out Test Window (Predicted vs Actual vs Baseline)</span>
+              <div className="flex items-center space-x-2">
+                <CheckCircle2 size={14} className="text-emerald-400" />
+                <span className="font-semibold text-white">Held-Out Test Window (Predicted vs Actual vs Baseline)</span>
+              </div>
               <span className="text-gray-400 font-mono text-[11px]">
                 {results.split.testCount} Test Samples ({results.split.testPct}%)
               </span>

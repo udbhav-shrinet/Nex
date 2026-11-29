@@ -47,9 +47,13 @@ export const SharedChart: React.FC<SharedChartProps> = ({
 
   const timeframes = ['1D', '1W', '1M', '3M', '1Y', '5Y'];
 
-  const minPrice = Math.min(...data.map((d) => d.low || d.close).filter(Boolean));
-  const maxPrice = Math.max(...data.map((d) => d.high || d.close).filter(Boolean));
-  const padding = (maxPrice - minPrice) * 0.05 || 1;
+  const validPrices = data
+    .map((d) => d.close)
+    .filter((c) => typeof c === 'number' && !isNaN(c) && c > 0);
+  const minPrice = validPrices.length > 0 ? Math.min(...validPrices) : 0;
+  const maxPrice = validPrices.length > 0 ? Math.max(...validPrices) : 100;
+  const padding = Math.max(1, (maxPrice - minPrice) * 0.05);
+  const chartKey = `${data.length}-${timeframe}-${data[0]?.date || ''}-${data[data.length - 1]?.date || ''}`;
 
   // Custom Candlestick rendering shape
   const CandlestickBar = (props: any) => {
@@ -250,13 +254,14 @@ export const SharedChart: React.FC<SharedChartProps> = ({
       </div>
 
       {/* Main Canvas with SVG Drawing Overlay */}
-      <div className="h-72 w-full relative">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+      <div className="h-80 sm:h-96 w-full relative">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <ComposedChart key={chartKey} data={data} margin={{ top: 15, right: 45, left: 0, bottom: 25 }}>
             <defs>
               <linearGradient id="minimalGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                <stop offset="0%" stopColor="#10b981" stopOpacity={0.4} />
+                <stop offset="50%" stopColor="#10b981" stopOpacity={0.15} />
+                <stop offset="100%" stopColor="#10b981" stopOpacity={0.0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#21262d" vertical={false} />
@@ -265,14 +270,16 @@ export const SharedChart: React.FC<SharedChartProps> = ({
               stroke="#6b7280"
               fontSize={10}
               tickLine={false}
-              tickFormatter={(v) => (v.length > 10 ? v.slice(5, 10) : v.slice(5))}
+              dy={10}
+              tickFormatter={(v) => (v && v.length > 10 ? v.slice(5, 10) : (v || '').slice(5))}
             />
             <YAxis
-              domain={[minPrice - padding, maxPrice + padding]}
+              domain={validPrices.length > 0 ? [Math.floor(minPrice - padding), Math.ceil(maxPrice + padding)] : ['auto', 'auto']}
               stroke="#6b7280"
               fontSize={10}
               tickLine={false}
               orientation="right"
+              dx={5}
               tickFormatter={(v) => `${currencySymbol}${v.toFixed(0)}`}
             />
             {showVolume && (
@@ -300,6 +307,7 @@ export const SharedChart: React.FC<SharedChartProps> = ({
                 fill="#30363d"
                 opacity={0.4}
                 radius={[2, 2, 0, 0]}
+                isAnimationActive={false}
               />
             )}
 
@@ -309,15 +317,17 @@ export const SharedChart: React.FC<SharedChartProps> = ({
                 type="monotone"
                 dataKey="close"
                 stroke="#10b981"
-                strokeWidth={1.75}
+                strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#minimalGrad)"
+                isAnimationActive={false}
               />
             ) : (
               /* Mode 2: Real Candlestick Bar Mode */
               <Bar
                 dataKey="close"
                 shape={<CandlestickBar />}
+                isAnimationActive={false}
               />
             )}
 
@@ -329,6 +339,7 @@ export const SharedChart: React.FC<SharedChartProps> = ({
                 strokeWidth={1.5}
                 dot={false}
                 strokeDasharray="2 2"
+                isAnimationActive={false}
               />
             )}
             {showMA50 && (
@@ -339,6 +350,7 @@ export const SharedChart: React.FC<SharedChartProps> = ({
                 strokeWidth={1.5}
                 dot={false}
                 strokeDasharray="3 3"
+                isAnimationActive={false}
               />
             )}
             {showMA200 && (
@@ -348,6 +360,7 @@ export const SharedChart: React.FC<SharedChartProps> = ({
                 stroke="#10b981"
                 strokeWidth={1.5}
                 dot={false}
+                isAnimationActive={false}
               />
             )}
           </ComposedChart>

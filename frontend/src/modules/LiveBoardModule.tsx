@@ -110,10 +110,10 @@ export const LiveBoardModule: React.FC<LiveBoardModuleProps> = ({ onSelectTicker
       {/* 3. Heatmap & Tabbed Movers with Hover Dialog Box */}
       <div className="bg-[#161b22] border border-gray-800 rounded-xl p-5 relative">
         <div className="flex flex-wrap items-center justify-between border-b border-gray-800 pb-3 gap-2">
-          <div className="flex items-center space-x-2 text-xs">
+          <div className="flex items-center space-x-2 text-xs overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 scrollbar-none">
             <button
               onClick={() => setActiveTab('treemap')}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
                 activeTab === 'treemap' ? 'bg-zinc-800 text-white font-semibold' : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -121,7 +121,7 @@ export const LiveBoardModule: React.FC<LiveBoardModuleProps> = ({ onSelectTicker
             </button>
             <button
               onClick={() => setActiveTab('gainers')}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
                 activeTab === 'gainers' ? 'bg-zinc-800 text-white font-semibold' : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -129,7 +129,7 @@ export const LiveBoardModule: React.FC<LiveBoardModuleProps> = ({ onSelectTicker
             </button>
             <button
               onClick={() => setActiveTab('losers')}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
                 activeTab === 'losers' ? 'bg-zinc-800 text-white font-semibold' : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -137,7 +137,7 @@ export const LiveBoardModule: React.FC<LiveBoardModuleProps> = ({ onSelectTicker
             </button>
             <button
               onClick={() => setActiveTab('volume')}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
                 activeTab === 'volume' ? 'bg-zinc-800 text-white font-semibold' : 'text-gray-400 hover:text-white'
               }`}
             >
